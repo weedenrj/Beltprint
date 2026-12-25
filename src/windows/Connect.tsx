@@ -108,6 +108,8 @@ export function OpenLibraryWindow({
     )
   }, [libraryKey])
   const count = (n: number) => `${n} ${n === 1 ? 'design' : 'designs'}`
+  // Open once there is something to read, so a screen reader starts with the question.
+  if (!found && !problem) return null
   return (
     <Dialog title="Open this library?" onClose={onClose}>
       <div className="error" role="alert">
@@ -115,7 +117,7 @@ export function OpenLibraryWindow({
       </div>
       {found && (
         <>
-          <p>
+          <p tabIndex={-1} data-focus>
             The link opens a library with {count(found.designs)}.
             {found.yours > 0 && ` The ${count(found.yours)} in this browser will move into it.`}
           </p>

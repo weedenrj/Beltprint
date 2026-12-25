@@ -16,9 +16,10 @@ export function Icon({ name, size = 26 }: { name: string; size?: number }) {
   const [broken, setBroken] = useState<string>()
   if (!url || broken === url)
     return (
-      <span className="item initials" style={{ width: size, height: size }} aria-hidden="true">
+      // Not a span, because rows stretch the spans that hold their text.
+      <i className="item initials" style={{ width: size, height: size }} aria-hidden="true">
         {initials(name)}
-      </span>
+      </i>
     )
   return (
     <img

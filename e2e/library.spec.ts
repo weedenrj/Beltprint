@@ -126,6 +126,7 @@ test('two people editing at once lose nothing', async ({ page, context, browser 
   const other = await (await browser.newContext()).newPage()
   await other.goto(link)
   await expect(other).toHaveURL('/')
+  await expect(other.getByText('The link opens a library with 1 design.')).toBeFocused()
   await other.getByRole('button', { name: 'Open library' }).click()
   await expect(other.getByRole('link', { name: 'Untitled blueprint' })).toBeVisible()
 

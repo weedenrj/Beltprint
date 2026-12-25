@@ -34,6 +34,11 @@ const scenes: Record<
   import: ['/', click('Import'), 'Choose files'],
   connect: ['/?connect', undefined, 'Claude Code'],
   artwork: ['/', click('Artwork'), 'MIT license'],
+  'library link': [
+    '/#key=' + 'A'.repeat(32),
+    undefined,
+    'The link opens a library with 0 designs.',
+  ],
   'missing page': ['/nowhere', undefined, 'Nothing at this address'],
   'missing design': ['/d/missing', undefined, 'Nothing to open here'],
   'empty grid': ['/new', undefined, 'Empty grid'],
@@ -78,6 +83,20 @@ for (const [name, [path, setup, ready]] of Object.entries(scenes)) {
     await check(page)
   })
 }
+
+test('initials stand in when the wiki has no icons to give', async ({ page }) => {
+  await page.route('https://wiki.factorio.com/**', (route) => route.abort())
+  for (const path of ['/', '/d/starter-book?page=2']) {
+    await page.goto(path)
+    const initials = page.locator('.initials')
+    await expect(initials.first()).toBeVisible()
+    const stretched = await initials.evaluateAll((all) =>
+      all.filter((e) => Math.abs(e.clientWidth - e.clientHeight) > 1).map((e) => e.outerHTML),
+    )
+    expect(stretched).toEqual([])
+    await check(page)
+  }
+})
 
 test('a page that fails says so', async ({ context }) => {
   // Opened by hand, because the errors are expected here.
