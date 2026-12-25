@@ -338,7 +338,8 @@ export function createApp({
           try {
             const {
               library_key: _,
-              keep: __,
+              next: _next,
+              tell_the_person: _link,
               ...result
             } = await run(idOf(context), await body(context), caller)
             if (caller.key && !context.key) context.use(caller.key)
