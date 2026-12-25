@@ -4,6 +4,8 @@ Plan a Factorio factory, or let your agent build it.
 
 ![A factory schematic turning into an assembly line](public/social.jpg)
 
+**[beltprint.up.railway.app](https://beltprint.up.railway.app)**
+
 Beltprint is a blueprint editor for Factorio 2.x. Pick a product and a rate, and it works out the machines and inputs and can lay out the line. It shows what limits a design, and copies the result as a string you paste into the game.
 
 Agents get the same tools. They can search the shared designs, build new ones in your library while you watch, and hand you the string.
@@ -15,10 +17,10 @@ There is no account. A design belongs to the browser that made it, or to anyone 
 Press "Get your address" on the front page and give the address to your agent. In Claude Code that is one command:
 
 ```sh
-claude mcp add --transport http beltprint https://<site>/mcp/<your key>
+claude mcp add --transport http beltprint https://beltprint.up.railway.app/mcp/<your key>
 ```
 
-Without a key, `https://<site>/mcp` works too. The first save starts a new library and returns its key.
+Without a key, `https://beltprint.up.railway.app/mcp` works too. The first save starts a new library and returns its key.
 
 In browsers with [WebMCP](https://developer.chrome.com/docs/ai/webmcp), an agent on the page finds the tools by itself.
 
