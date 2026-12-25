@@ -1,0 +1,744 @@
+/* Styled after the game's own windows: grey frames, dark wells, cream titles, orange highlights. */
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('/fonts/titillium-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('/fonts/titillium-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Titillium Web';
+  src: url('/fonts/titillium-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --floor: #232223;
+  --frame: #313031;
+  --slot: #3d3c3d;
+  --deep: #242324;
+  --pit: #1b1a1b;
+  --edge: #121112;
+  --rule: #454345;
+  --ink: #f4f1ec;
+  --soft: #d3cec6;
+  --muted: #b5afa6;
+  --cream: #ffe6c0;
+  --hot: #f9a33a;
+  --hot-hi: #ffc670;
+  --picked: #f1be64;
+  --go: #5eb663;
+  --go-hi: #84d788;
+  --red: #ff8b7c;
+  --raise:
+    inset 0 1px 0 #ffffff26, inset 1px 0 0 #ffffff12, inset 0 -1px 0 #00000073,
+    inset -1px 0 0 #00000040;
+  --sink: inset 0 2px 3px #000000a6, inset 0 0 0 1px #0f0e0f;
+  --font: 'Titillium Web', 'Segoe UI', system-ui, Arial, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--floor);
+  color: var(--ink);
+  font: 15px/1.4 var(--font);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  z-index: 9;
+  top: 6px;
+  left: 6px;
+}
+.skip:not(:focus) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Controls */
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+:where(button, a.outline, a.primary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+button:active:not(:disabled) {
+  background: #e08a1f;
+  color: #000;
+}
+button:active:not(:disabled) :is(span, small, b, kbd) {
+  color: inherit;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:where(button, input, textarea, select, a, summary, h1, [tabindex]):focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 1px;
+}
+h1[tabindex]:focus {
+  outline: none;
+}
+a {
+  color: var(--hot-hi);
+}
+svg {
+  display: block;
+  flex: none;
+}
+small,
+p {
+  color: var(--muted);
+}
+h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--cream);
+}
+h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin: 14px 0 5px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cream);
+}
+kbd {
+  color: var(--muted);
+  font: 600 12px var(--font);
+  border: 1px solid #5a585a;
+  border-radius: 2px;
+  padding: 0 5px;
+}
+::placeholder {
+  color: #57534c;
+  opacity: 1;
+}
+.frame,
+.menu,
+.panel,
+#production,
+dialog {
+  background: var(--frame);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow:
+    var(--raise),
+    0 4px 16px #000000b0;
+}
+/* Standard grey button, and the green one for the main action. */
+.outline,
+.presets button {
+  color: #111;
+  background: linear-gradient(#a9a6a2, #868380);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    inset 0 -2px 0 #00000047,
+    0 0 0 1px #0b0b0b;
+}
+.primary {
+  color: #071f0a;
+  background: linear-gradient(#7ed282, #55ab5a);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    inset 0 -2px 0 #00000047,
+    0 0 0 1px #0b0b0b;
+  font-weight: 700;
+}
+.danger {
+  color: var(--red);
+}
+.error {
+  color: var(--red);
+  margin: 6px 0 10px;
+  font-size: 14px;
+  white-space: pre-line;
+}
+.error:empty {
+  display: none;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wide {
+  width: 100%;
+}
+.scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5a585a transparent;
+}
+/* Window titles run into a ridged strip, then the close button. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.line > h2 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.line > h2::after {
+  content: '';
+  flex: 1;
+  min-width: 12px;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, #0000 0 3px, #1d1c1d 3px 5px);
+}
+.line > button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex: none;
+  color: var(--soft);
+  background: var(--slot);
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 0 0 1px #0e0d0e;
+}
+.item {
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 0 0;
+  flex: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 1px #0008);
+}
+.initials {
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  font: 12px var(--mono);
+}
+
+/* Text fields are light, as in the game. */
+.amount,
+.search,
+textarea,
+.field,
+select {
+  color-scheme: light;
+  color: #111;
+  background: #d8d4cc;
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 2px 3px #00000073,
+    0 0 0 1px #0d0c0d;
+}
+textarea,
+.field,
+select {
+  padding: 9px 10px;
+  margin: 10px 0;
+  width: 100%;
+}
+textarea {
+  height: 150px;
+  resize: vertical;
+  font: 12px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+:is(.amount, .search):focus-within,
+:is(textarea, .field, select):focus {
+  background: #fff8ea;
+  outline: 2px solid var(--hot);
+  outline-offset: 1px;
+}
+:is(.amount, .search) input {
+  color: #111;
+  background: none;
+  border: 0;
+  outline: none;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  width: 98px;
+  height: 32px;
+  padding-right: 7px;
+}
+.amount input {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0 3px 0 6px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.amount input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.amount small {
+  color: #4b463f;
+}
+.search {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  color: #4b463f;
+}
+.search input {
+  flex: 1;
+}
+.search kbd {
+  color: #4b463f;
+  border-color: #8a857d;
+}
+.rate-switch {
+  display: flex;
+  gap: 3px;
+}
+.rate-switch button {
+  flex: 1;
+  height: 30px;
+  padding: 0 4px;
+  font-size: 14px;
+  color: var(--soft);
+  background: var(--slot);
+  box-shadow: var(--sink);
+}
+.rate-switch [aria-pressed='true'],
+.patch[aria-pressed='true'] {
+  color: #000;
+  background: var(--picked);
+  box-shadow: 0 0 0 1px #0b0b0b;
+}
+.rate-switch [aria-pressed='true'] small {
+  color: inherit;
+}
+
+/* A target is an item, an amount and a rate. */
+.target {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+}
+.target select {
+  grid-column: 1 / -1;
+  height: 36px;
+  margin: 0;
+  padding: 0 10px;
+}
+.target .pick {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  gap: 9px;
+  height: 42px;
+  padding: 0 10px 2px 5px;
+}
+.target .pick span {
+  flex: 1;
+  text-align: left;
+}
+.target .amount {
+  width: auto;
+  height: 36px;
+}
+.target .rate-switch button {
+  flex: none;
+  height: 36px;
+  padding: 0 10px;
+}
+.target .primary {
+  padding: 0 14px;
+}
+/* Item icons sit in inventory slots. */
+:is(.pick, .rate-title, .feed, .rate-row, .about, .spot) > .item,
+.feed label > .item {
+  box-sizing: content-box;
+  padding: 3px;
+  background: var(--slot);
+  box-shadow: var(--sink);
+  border-radius: 2px;
+  filter: none;
+}
+
+/* Menus */
+.menu {
+  margin: 0;
+  inset: auto;
+  width: 250px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  overflow: auto;
+  color: var(--ink);
+}
+.menu > button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+}
+.menu > button span {
+  min-width: 0;
+}
+.menu > button:has(small) {
+  height: auto;
+  min-height: 50px;
+}
+.menu > button small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.menu kbd {
+  margin-left: auto;
+  border: none;
+}
+.menu hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+.menu [aria-pressed='false'] svg {
+  opacity: 0.4;
+}
+.menu [aria-pressed='true'] svg {
+  color: var(--go-hi);
+}
+.menu .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.menu .foot :is(button, a) {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 0 4px;
+  font-weight: 400;
+}
+.row {
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  padding: 5px 8px;
+  gap: 10px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.row small {
+  margin-left: auto;
+  flex: none;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.row[aria-current] {
+  background: var(--picked);
+  color: #000;
+}
+.row[aria-current] small {
+  color: #000;
+}
+
+/* Item tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  align-content: start;
+  gap: 3px;
+  padding: 3px;
+  background: var(--pit);
+  box-shadow: var(--sink);
+}
+.tiles p {
+  grid-column: 1 / -1;
+  margin: 8px;
+}
+.tile {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  height: auto;
+  padding: 7px 2px 5px;
+  background: var(--slot);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.tile :is(span, small) {
+  font-size: 12px;
+  line-height: 1.15;
+  font-weight: 400;
+  color: var(--soft);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tile small {
+  color: var(--muted);
+}
+:is(.tile, .dock button):is([aria-pressed='true'], [aria-current], [aria-expanded='true']) {
+  color: #000;
+  background: var(--picked);
+  box-shadow:
+    0 0 0 1px #000,
+    0 0 9px #f9a33ab3;
+}
+.tile:is([aria-pressed='true'], [aria-current]) :is(span, small) {
+  color: #000;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  padding: 8px 12px 12px;
+  width: min(500px, 95vw);
+  max-height: calc(100dvh - 24px);
+}
+dialog::backdrop {
+  background: #000000a6;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.buttons button {
+  min-width: 104px;
+}
+.chooser[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(440px, 95vw);
+  height: min(560px, calc(100dvh - 24px));
+}
+.chooser .tiles {
+  flex: 1;
+}
+.naming {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.naming > button {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  flex: none;
+  background: var(--slot);
+  box-shadow: var(--sink);
+}
+.files {
+  margin: 10px 0;
+  padding: 10px 10px 10px 28px;
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--deep);
+  box-shadow: var(--sink);
+}
+dialog > .scroll {
+  max-height: 60vh;
+  margin: 8px -4px 0;
+  padding: 0 4px;
+}
+.shortcuts {
+  margin: 0;
+}
+.shortcuts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 2px 7px;
+}
+.shortcuts div:nth-child(odd) {
+  background: #2a292a;
+}
+.shortcuts dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 0;
+}
+.copyable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.copyable .field {
+  margin: 4px 0;
+  font: 13px var(--mono);
+}
+
+/* Messages */
+.notices {
+  position: fixed;
+  z-index: 6;
+  left: 12px;
+  right: 12px;
+  bottom: 84px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+dialog .notices.notices {
+  bottom: 12px;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 7px 14px;
+  background: #1b1a1bf5;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #000,
+    0 4px 14px #000a;
+  color: var(--cream);
+  font-weight: 600;
+}
+.notice button {
+  height: 28px;
+  pointer-events: auto;
+}
+.drop {
+  position: fixed;
+  z-index: 6;
+  inset: 10px;
+  border: 3px dashed var(--hot);
+  background: #242324ee;
+  color: var(--cream);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.message {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+.message :is(h1, p) {
+  margin: 0;
+}
+
+@media (hover: hover) {
+  :is(button, a.outline):hover:not(:disabled) {
+    background: linear-gradient(var(--hot-hi), var(--hot));
+    box-shadow: 0 0 0 1px #0b0b0b;
+    color: #000;
+  }
+  button:hover:not(:disabled) :is(span, small, b, kbd) {
+    color: inherit;
+  }
+  .primary:hover:not(:disabled) {
+    color: #071f0a;
+    background: linear-gradient(#a6eba9, #6fc974);
+  }
+  .danger:hover:not(:disabled) {
+    background: linear-gradient(#ff9d90, #f0604f);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: arrive 0.15s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+/* Windows high contrast removes backgrounds and shadows, so draw the edges and states again. */
+@media (forced-colors: active) {
+  button,
+  a.outline,
+  a.primary,
+  .amount,
+  .search,
+  .field,
+  textarea,
+  select,
+  progress {
+    border: 1px solid;
+  }
+  [aria-pressed='true'],
+  [aria-current],
+  [aria-expanded='true'],
+  [data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+@media (max-width: 760px) {
+  .amount input,
+  .search input,
+  .field,
+  textarea {
+    font-size: 16px;
+  }
+  body .notices {
+    bottom: 132px;
+  }
+}

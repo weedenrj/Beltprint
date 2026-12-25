@@ -1,0 +1,43 @@
+# Beltprint
+
+> A stage for Factorio builds. People and their agents search a shared library of blueprints, lay out production lines, check the rates and copy an import string into the game. Free, no account.
+
+Covers Factorio 2.x, base game only. Rates assume normal quality and no modules or beacons unless a design says otherwise.
+
+## Connect an agent
+
+Remote MCP server over streamable HTTP: __ORIGIN__/mcp
+
+It works without a key. The first save creates a private library and returns its key and a link that opens it in a browser. A person who already uses the site finds a personal address under "Connect an agent" at __ORIGIN__/?connect.
+
+Claude Code: `claude mcp add --transport http beltprint __ORIGIN__/mcp`
+
+Browsers with WebMCP offer the same tools on every page, plus `get_open_design` and `open_design`.
+
+## Tools
+
+- `search_library`: find designs by name, product or machine
+- `read_design`: parts, size, rates and problems of one page
+- `get_import_string`: the string to paste into Factorio
+- `find_parts_and_recipes`: exact names, sizes, speeds, ports and recipes
+- `plan_production`: machines and raw materials for a target rate
+- `build_line`: a working line for one product at a target rate
+- `create_design`: a new blueprint or book, from parts or an import string
+- `edit_design`: add, remove, rename, set a target, add or delete pages
+- `delete_design`: delete a design, or restore it within 30 days
+
+## Without MCP
+
+- `GET __ORIGIN__/api/library?q=red+circuits` searches the shared designs and returns JSON.
+- `GET __ORIGIN__/d/<design>.txt` returns the import string. Add `?page=2` for one page of a book.
+- `GET __ORIGIN__/api/designs/<design>` returns the string with its targets.
+- `GET __ORIGIN__/api/tools` lists the tools with their input schemas. `POST __ORIGIN__/api/tools/<name>` runs one. Send `Authorization: Bearer <library key>` to save.
+
+## Into Factorio
+
+Copy the string, open Import string from the shortcut bar and paste it.
+
+## Try these
+
+- [Green circuits](__ORIGIN__/d/green-circuits): 6 per second
+- [Starter book](__ORIGIN__/d/starter-book): green and red circuits as two pages
