@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Entry } from '../../shared/api'
 import { decode, encode, label } from '../../shared/blueprint'
@@ -46,7 +46,15 @@ export function LibraryList({ library }: { library: LibraryState }) {
     root: Root
     what: 'name' | 'export'
   } | null>(null)
-  const table = useRef<HTMLDivElement>(null)
+  const section = useRef<HTMLElement>(null)
+  // Where the keyboard goes once it is on screen
+  const next = useRef('')
+  useLayoutEffect(() => {
+    const target = next.current && section.current?.querySelector<HTMLElement>(next.current)
+    if (!target) return
+    next.current = ''
+    target.focus()
+  })
 
   // Newcomers start with the shared designs.
   useEffect(() => {
@@ -94,20 +102,27 @@ export function LibraryList({ library }: { library: LibraryState }) {
     reload()
     notify(`Saved “${entry.name} copy” in your library.`)
   }
-  const focusSoon = (selector: string) =>
-    requestAnimationFrame(() => table.current?.querySelector<HTMLElement>(selector)?.focus())
   const remove = async (entry: Entry) => {
     await api.remove(entry.id)
+    next.current = `[data-undo="${entry.id}"]`
     setGone((gone) => [...gone, entry])
-    focusSoon(`[data-undo="${entry.id}"]`)
   }
-  const restore = async (entry: Entry) => {
-    await api.restore(entry.id)
-    setGone((gone) => gone.filter(({ id }) => id !== entry.id))
-    setPicked(entry.id)
-    focusSoon(`[data-link="${entry.id}"]`)
+  // The Undo button keeps the focus until the next list has the design again.
+  const restored = useRef<string[]>([])
+  const restore = async ({ id }: Entry) => {
+    await api.restore(id)
+    restored.current.push(id)
     reload()
   }
+  useEffect(() => {
+    const ids = restored.current.splice(0)
+    const last = ids.at(-1)
+    if (!last) return
+    const found = listing![shown].some(({ id }) => id === last)
+    next.current = found ? `[data-link="${last}"]` : '[type=search]'
+    setGone((gone) => gone.filter(({ id }) => !ids.includes(id)))
+    setPicked(last)
+  }, [listing])
   const share = async ({ id, shared, revision, name }: Entry) => {
     await api.save(id, { shared: !shared, revision })
     reload()
@@ -183,7 +198,7 @@ export function LibraryList({ library }: { library: LibraryState }) {
   }
 
   return (
-    <section className="frame library" aria-labelledby="library">
+    <section className="frame library" aria-labelledby="library" ref={section}>
       <div className="line">
         <h2 id="library">Library</h2>
       </div>
@@ -212,7 +227,7 @@ export function LibraryList({ library }: { library: LibraryState }) {
         {listing && query && `${entries.length} found`}
       </p>
       <div className="library-body">
-        <div className="rows" ref={table}>
+        <div className="rows">
           {rows.length > 0 && (
             <table>
               <caption className="sr-only">

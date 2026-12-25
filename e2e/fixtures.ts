@@ -15,6 +15,11 @@ export const test = base.extend<{ quiet: void }>({
       await context.route('https://wiki.factorio.com/**', (route) =>
         route.fulfill({ contentType: 'image/png', body: icon }),
       )
+      // Answers take a moment, as they do on a real connection.
+      await context.route(/\/(api|d)\//, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        await route.continue().catch(() => {})
+      })
       const problems: string[] = []
       page.on('pageerror', (error) => problems.push(error.message))
       page.on('console', (message) => {
