@@ -16,9 +16,13 @@ export function Icon({ name, size = 26 }: { name: string; size?: number }) {
   const [broken, setBroken] = useState<string>()
   if (!url || broken === url)
     return (
-      <span className="item initials" style={{ width: size, height: size }} aria-hidden="true">
-        {initials(name)}
-      </span>
+      // The style sheet draws the initials, so they never count as text of the row around them.
+      <i
+        className="item initials"
+        data-initials={initials(name)}
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      />
     )
   return (
     <img

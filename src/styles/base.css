@@ -113,7 +113,7 @@ button:disabled {
   outline: 2px solid var(--cream);
   outline-offset: 1px;
 }
-h1[tabindex]:focus {
+:is(h1, p)[tabindex]:focus {
   outline: none;
 }
 a {
@@ -255,8 +255,11 @@ dialog {
 .initials {
   display: grid;
   place-items: center;
-  color: var(--soft);
+  color: inherit;
   font: 12px var(--mono);
+}
+.initials::before {
+  content: attr(data-initials);
 }
 
 /* Text fields are light, as in the game. */
@@ -380,7 +383,7 @@ textarea {
   height: 42px;
   padding: 0 10px 2px 5px;
 }
-.target .pick span {
+.target .pick .truncate {
   flex: 1;
   text-align: left;
 }
@@ -401,6 +404,7 @@ textarea {
 .feed label > .item {
   box-sizing: content-box;
   padding: 3px;
+  color: var(--ink);
   background: var(--slot);
   box-shadow: var(--sink);
   border-radius: 2px;

@@ -31,6 +31,6 @@ To design a factory rather than change the code, use the [beltprint skill](.agen
 
 Railway runs one copy of the server, because the database is a file on its volume. It builds `main` after `check` passes, keeps daily backups of the volume and asks `/healthz` before switching over. Deployments stop the old copy first, so the site is away for a few seconds.
 
-`.railway/railway.ts` describes all of it. After changing that file, run `railway config plan` and then `railway config apply`.
+`.railway/railway.ts` describes all of it. After changing that file, run `railway config plan` and then `railway config apply`. A new clone needs `railway link` first.
 
 Chrome offers WebMCP to visitors only on sites with an [origin trial token](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241). The token is public. Set it as `WEBMCP_TRIAL` in `.railway/railway.ts`.
