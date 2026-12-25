@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Beltprint · Factorio blueprint editor and production calculator</title>
+    <meta name="description" content="Plan a Factorio production line, calculate machine counts and ingredient rates, and edit or export blueprints and books for free in your browser." />
+    <meta name="theme-color" content="#313031" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href="https://www.robertjw.dev/beltprint" />
+    <link rel="stylesheet" href="/factorioio/studio.css?r=15" />
+    <link rel="stylesheet" href="/factorioio/library.css?r=14" />
+    <link rel="icon" href="/factorioio/mark.svg?r=2" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Beltprint" />
+    <meta property="og:url" content="https://www.robertjw.dev/beltprint" />
+    <meta property="og:title" content="Beltprint · Factorio blueprint editor and production calculator" />
+    <meta property="og:description" content="Start with a production target or import a blueprint. Lay out the factory, check the rates and copy the result into Factorio." />
+    <meta property="og:image" content="https://www.robertjw.dev/assets/images/projects/beltprint.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta property="og:image:alt" content="A blue factory schematic becomes a working assembly line with an orange robot arm moving copper coils." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Beltprint · Factorio blueprint editor and production calculator" />
+    <meta name="twitter:description" content="Plan your factory, check production rates and copy blueprints into Factorio. Free and open source." />
+    <meta name="twitter:image" content="https://www.robertjw.dev/assets/images/projects/beltprint.jpg" />
+    <meta name="twitter:image:alt" content="A blue factory schematic becomes a working assembly line with an orange robot arm moving copper coils." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "https://www.robertjw.dev/beltprint#app",
+        "name": "Beltprint",
+        "alternateName": "Factorio IO",
+        "url": "https://www.robertjw.dev/beltprint",
+        "description": "Free browser editor for Factorio 2.x blueprints and books. Calculate production rates and machine counts, lay out a factory and export the design to Factorio.",
+        "image": "https://www.robertjw.dev/assets/images/projects/beltprint.jpg",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "creator": {
+          "@type": "Person",
+          "@id": "https://www.robertjw.dev/#robert-weeden",
+          "name": "Robert Weeden",
+          "url": "https://www.robertjw.dev/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <section id="start" aria-label="Blueprints">
+      <div class="launch">
+        <h1>
+          <img width="44" height="44" src="/factorioio/mark.svg?r=2" alt="" />
+          <span>Belt<b>print</b></span>
+        </h1>
+        <p class="tagline">Free Factorio blueprint editor and production calculator</p>
+        <div id="startActions" hidden>
+          <div class="frame">
+            <div class="line"><h2>New factory</h2></div>
+            <p class="lead">
+              Pick what to make and how fast. Beltprint works out the machines and inputs, and
+              can lay out the line.
+            </p>
+            <form id="startGoal" class="target"></form>
+            <div id="startProblem" class="error" role="alert" hidden></div>
+            <div class="or">or start with</div>
+            <div class="start-row">
+              <button id="startNew" class="outline" title="New blueprint">
+                <i data-icon="plus"></i>Blank
+              </button>
+              <button id="startImport" class="outline"><i data-icon="import"></i>Import</button>
+              <button id="startLibrary" class="outline"><i data-icon="book"></i>Library</button>
+            </div>
+          </div>
+        </div>
+        <p id="startError" hidden>The editor failed to load. <a href="">Retry</a></p>
+        <noscript>Enable JavaScript to open the editor.</noscript>
+      </div>
+    </section>
+    <header hidden>
+      <div class="bar frame">
+        <button id="home" title="Beltprint home">
+          <img width="28" height="28" src="/factorioio/mark.svg?r=2" alt="Beltprint" />
+        </button>
+        <button id="file" title="Blueprint menu" popovertarget="menu">
+          <span id="title"></span><i data-icon="down"></i>
+        </button>
+        <span id="saved" role="status"></span>
+        <div class="history">
+          <button id="undo" title="Undo (Ctrl Z)"><i data-icon="undo"></i></button>
+          <button id="redo" title="Redo (Ctrl Y)"><i data-icon="redo"></i></button>
+        </div>
+      </div>
+      <div class="actions frame">
+        <button
+          id="rates"
+          class="summary"
+          data-rates
+          title="Production panel (I)"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >
+          <i data-icon="io"></i><span class="name">Production</span
+          ><span class="sum" data-summary aria-live="polite" aria-atomic="true"></span>
+        </button>
+        <div class="split">
+          <button id="quickCopy" class="primary" title="Copy current blueprint" disabled>
+            <i data-icon="copy"></i><span id="copyLabel">Copy</span>
+          </button>
+          <button
+            id="copyMore"
+            class="primary"
+            title="Copy and export options"
+            popovertarget="copyMenu"
+          >
+            <i data-icon="down"></i>
+          </button>
+        </div>
+      </div>
+      <nav id="pageStrip" class="frame" aria-label="Book pages" hidden>
+        <button id="prevPage" title="Previous page (Page Up)"><i data-icon="left"></i></button>
+        <button id="book" title="All pages" aria-controls="pages" aria-expanded="false">
+          <span id="page"></span><span id="pageName" class="truncate"></span><i data-icon="down"></i>
+        </button>
+        <button id="nextPage" title="Next page (Page Down)"><i data-icon="right"></i></button>
+        <div id="pageTabs"></div>
+      </nav>
+    </header>
+    <div id="menu" class="menu" popover>
+      <button id="create"><i data-icon="plus"></i>New blueprint</button>
+      <button id="library"><i data-icon="book"></i>Library</button>
+      <button id="import"><i data-icon="import"></i>Import<kbd>Ctrl V</kbd></button>
+      <hr />
+      <button id="editName"><i data-icon="pen"></i><span id="renameLabel">Rename</span></button>
+      <button id="editPage" hidden><i data-icon="pen"></i>Rename this page</button>
+      <button id="targetMenu"><i data-icon="target"></i><span>Set target</span></button>
+      <button id="bill"><i data-icon="list"></i>Build list<kbd>B</kbd></button>
+      <button id="grid" aria-pressed="true"><i data-icon="grid"></i>Grid<kbd>G</kbd></button>
+      <button id="alt" aria-pressed="true">
+        <i data-icon="blocks"></i>Recipe icons<kbd>Alt</kbd>
+      </button>
+      <button id="help"><i data-icon="keyboard"></i>Shortcuts<kbd>?</kbd></button>
+      <footer>
+        <button id="credits">Icons © Wube</button>
+        <a
+          href="https://github.com/weedenrj/robertjw.dev/tree/main/public/factorioio"
+          target="_blank"
+          rel="noopener"
+          >Source ↗</a
+        >
+      </footer>
+    </div>
+    <div id="copyMenu" class="menu" popover>
+      <button id="copyAll">
+        <i data-icon="book"></i><span>Whole book<small id="copyAllNote"></small></span>
+      </button>
+      <button id="copyPage">
+        <i data-icon="copy"></i><span>This page only<small id="copyPageNote"></small></span>
+      </button>
+      <button id="export">
+        <i data-icon="export"></i><span>Export<small>String or .txt file</small></span>
+      </button>
+    </div>
+    <div id="itemPicker" class="menu" popover>
+      <label class="search">
+        <i data-icon="search"></i>
+        <input
+          id="itemQuery"
+          type="search"
+          placeholder="Search items"
+          autocomplete="off"
+          aria-label="Search items"
+        />
+      </label>
+      <div class="scroll tiles" id="itemTiles"></div>
+    </div>
+    <main hidden>
+      <aside id="sidebar" aria-label="Production" hidden>
+        <div class="line">
+          <h2>Production</h2>
+          <button id="closeRates" title="Close panel"><i data-icon="close"></i></button>
+        </div>
+        <div id="goalBox" hidden>
+          <h3>Target<button type="button" id="clearGoal">Remove</button><button type="button" id="cancelGoal">Cancel</button></h3>
+          <form id="editGoal" class="target"></form>
+        </div>
+        <div id="problem" class="error" role="alert" hidden></div>
+        <div id="fluidWarning" class="status" data-tone="short" role="alert" hidden></div>
+        <div id="calculator" class="scroll"></div>
+      </aside>
+      <section id="desk" aria-label="Editor">
+        <canvas id="surface" aria-hidden="true"></canvas>
+        <canvas
+          id="canvas"
+          tabindex="0"
+          aria-label="Blueprint canvas. Right drag to pan, scroll to zoom."
+        ></canvas>
+        <div id="blank" hidden></div>
+        <div id="inspector" class="float panel" hidden></div>
+        <div id="readout" class="float" aria-hidden="true" hidden></div>
+        <div class="float view frame" role="group" aria-label="View">
+          <button id="zoomIn" title="Zoom in (+)"><i data-icon="plus"></i></button>
+          <button id="zoomOut" title="Zoom out (−)"><i data-icon="minus"></i></button>
+          <button id="fit" title="Fit to screen (F)"><i data-icon="fit"></i></button>
+        </div>
+        <div class="float tools">
+          <div id="palette" class="panel" hidden>
+            <label class="search">
+              <i data-icon="search"></i>
+              <input
+                id="query"
+                type="search"
+                placeholder="Search parts"
+                autocomplete="off"
+                aria-label="Search parts"
+              />
+              <kbd>/</kbd>
+            </label>
+            <div class="scroll" id="categories"></div>
+          </div>
+          <div id="hint" class="panel" hidden>
+            <span id="hintText" role="status"></span>
+            <button id="rotate" title="Rotate (R)"><i data-icon="rotate"></i>Rotate<kbd>R</kbd></button>
+            <button id="flip" title="Switch tunnel end (T)">Switch end<kbd>T</kbd></button>
+            <button data-tool="select" title="Finish (Esc)">Done<kbd>Esc</kbd></button>
+          </div>
+          <div class="dock frame">
+            <button id="parts" aria-label="Parts" aria-expanded="false" aria-controls="palette" title="All parts (/)">
+              <i data-icon="blocks"></i>Parts
+            </button>
+            <div id="quickParts"></div>
+            <em></em>
+            <button data-tool="area" title="Select an area"><i data-icon="area"></i></button>
+            <button data-tool="erase" title="Erase (E)"><i data-icon="eraser"></i></button>
+          </div>
+        </div>
+      </section>
+      <div id="pages" class="float panel" hidden></div>
+      <button
+        id="ratesBar"
+        class="summary"
+        data-rates
+        title="Production panel"
+        aria-controls="sidebar"
+        aria-expanded="false"
+      >
+        <span class="name">Production</span><span class="sum" data-summary aria-live="polite" aria-atomic="true"></span
+        ><i data-icon="up"></i>
+      </button>
+    </main>
+    <div class="float" id="notice" role="status" hidden></div>
+    <div id="drop" hidden>Drop a blueprint</div>
+    <dialog id="libraryWindow" aria-labelledby="libraryTitle">
+      <div class="line">
+        <h2 id="libraryTitle">Library</h2>
+        <button id="newFactory" data-action="target"><i data-icon="target"></i>New factory</button>
+        <button data-action="close" title="Close library"><i data-icon="close"></i></button>
+      </div>
+      <div class="library-body">
+        <div class="library-list">
+          <div class="library-tools">
+            <label class="search">
+              <i data-icon="search"></i>
+              <input id="librarySearch" type="search" autocomplete="off"
+                placeholder="Search your blueprints" aria-label="Search your blueprints" />
+            </label>
+            <button class="primary" id="libraryNew" title="New" popovertarget="newMenu">
+              <i data-icon="plus"></i>
+            </button>
+            <button data-action="import" title="Import"><i data-icon="import"></i></button>
+          </div>
+          <div id="libraryRows" class="scroll" role="group" tabindex="0" aria-label="Saved blueprints and books" autofocus>
+            <table aria-label="Library">
+              <thead>
+                <tr>
+                  <th scope="col"><button data-sort="name">Name</button></th>
+                  <th scope="col">Output</th>
+                  <th scope="col">Machines</th>
+                  <th scope="col"><button data-sort="time">Edited</button></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div id="libraryEmpty" hidden>
+              <p></p>
+              <button class="outline" data-action="seed">Add the starter book and blueprint</button>
+            </div>
+          </div>
+        </div>
+        <section id="libraryPreview" aria-label="Preview" class="scroll"></section>
+      </div>
+      <div id="libraryStatus" role="status" hidden></div>
+      <div class="menu" id="newMenu" popover>
+        <button data-action="blueprint"><i></i><span>Blueprint<small>One empty floor</small></span></button>
+        <button data-action="book"><i></i><span>Book<small>Several pages copied together</small></span></button>
+        <button data-action="target"><i data-icon="target"></i><span>From a target<small>Pick an item and a rate</small></span></button>
+        <button data-action="import"><i data-icon="import"></i><span>Import<small>Paste a string or choose a file</small></span><kbd>Ctrl V</kbd></button>
+      </div>
+    </dialog>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <div id="modal"></div>
+    </dialog>
+    <script type="module">
+      import('/factorioio/studio.mjs?r=16').catch((error) => {
+        console.error(error)
+        document.querySelector('#start').hidden = false
+        document.querySelector('#startError').hidden = false
+        document.querySelector('#startActions').hidden = true
+        document.querySelector('header').hidden = document.querySelector('main').hidden = true
+      })
+    </script>
+  </body>
+</html>
