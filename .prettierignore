@@ -1,0 +1,4 @@
+dist
+bun.lock
+shared/data.ts
+public

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beltprint · Factorio blueprint editor for you and your agent</title>
+    <meta
+      name="description"
+      content="Plan a Factorio production line, check its rates and copy the blueprint into the game. Agents can search the library and build new designs over MCP."
+    />
+    <meta name="theme-color" content="#313031" />
+    <link rel="canonical" href="__ORIGIN__/" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/titillium-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/titillium-700.woff2" as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Beltprint" />
+    <meta property="og:url" content="__ORIGIN__/" />
+    <meta
+      property="og:title"
+      content="Beltprint · Factorio blueprint editor for you and your agent"
+    />
+    <meta
+      property="og:description"
+      content="Start with a production target or import a blueprint. Lay out the factory, check the rates and copy the result into Factorio."
+    />
+    <meta property="og:image" content="__ORIGIN__/social.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta
+      property="og:image:alt"
+      content="A blue factory schematic becomes a working assembly line with an orange robot arm moving copper coils."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Beltprint",
+        "url": "__ORIGIN__/",
+        "description": "Free editor and library for Factorio 2.x blueprints. Works out production rates and machine counts, and gives agents the same tools over MCP.",
+        "image": "__ORIGIN__/social.jpg",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <main class="message">
+        <h1>Beltprint</h1>
+        <p>Plan a Factorio factory, or let your agent build it.</p>
+        <noscript>
+          <p>
+            Turn on JavaScript to open the editor. Agents can connect to
+            <code>__ORIGIN__/mcp</code>.
+          </p>
+        </noscript>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
