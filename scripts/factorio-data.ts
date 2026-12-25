@@ -1,4 +1,4 @@
-// bun operations/factorio-data.ts /path/to/script-output/data-raw-dump.json
+// bun scripts/factorio-data.ts /path/to/script-output/data-raw-dump.json
 // Generate from Factorio --dump-data with only base enabled. No game assets are copied.
 import { join } from 'node:path'
 
@@ -10,10 +10,12 @@ if (!raw.recipe?.['advanced-oil-processing'] || raw.recipe.foundry || raw.recipe
 type Prototype = Record<string, any>
 const all: Prototype[] = Object.values(raw).flatMap((group) => Object.values(group as object))
 const visible = (p: Prototype) => !p.hidden && !p.parameter
-const table = (name: string, entries: Map<string, unknown>) =>
+const table = (name: string, type: string, entries: Map<string, unknown>) =>
   'export const ' +
   name +
-  ' = new Map([\n' +
+  ' = new Map<string, ' +
+  type +
+  '>([\n' +
   [...entries].map((pair) => '  ' + JSON.stringify(pair) + ',').join('\n') +
   '\n])\n'
 const configs = new Map()
@@ -201,28 +203,33 @@ for (const item of all.filter((p) => visible(p) && p.place_result)) {
     })
   }
 }
-const header = '// Factorio 2.1.28 base game. Generated with operations/factorio-data.ts.\n'
+const header = `// Factorio 2.1.28 base game. Generated with scripts/factorio-data.ts.
+import type { Amounts, Part, Recipe } from './types'
+
+`
 const output =
   header +
-  table('parts', configs) +
-  table('recipes', recipes) +
-  table('resources', resources) +
-  table('fluids', fluids) +
-  table('terrain', terrain) +
+  table('parts', 'Part', configs) +
+  table('recipes', 'Recipe', recipes) +
+  table('resources', 'Recipe', resources) +
+  table('fluids', 'number[]', fluids) +
+  table('terrain', 'string', terrain) +
   table(
     'launches',
+    'Amounts',
     new Map(
       all
         .filter((p) => p.rocket_launch_products && visible(p))
         .map((p) => [p.name, amounts(p.rocket_launch_products)]),
     ),
   ) +
-  table('bonuses', bonuses) +
+  table('bonuses', 'Amounts', bonuses) +
   table(
     'modules',
+    'Amounts',
     new Map(all.filter((p) => p.type === 'module' && visible(p)).map((p) => [p.name, p.effect])),
   )
-await Bun.write(join(import.meta.dir, '../public/factorioio/base.mjs'), output)
+await Bun.write(join(import.meta.dir, '../shared/data.ts'), output)
 console.log({
   parts: configs.size,
   recipes: recipes.size,
