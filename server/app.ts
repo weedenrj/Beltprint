@@ -83,10 +83,11 @@ export function createApp({
   const addressOf = (request: Request, server: Server<undefined>) =>
     request.headers.get('x-real-ip') ?? server.requestIP(request)?.address ?? ''
 
-  function charge(request: Request, server: Server<undefined>) {
+  // Not every request states its size, so this measures it.
+  async function charge(request: Request, server: Server<undefined>) {
     const who = addressOf(request, server)
     spend(who, 1)
-    upload(who, Number(request.headers.get('content-length')) || 0)
+    upload(who, (await request.clone().arrayBuffer()).byteLength)
   }
 
   const always = trial ? { ...security, 'Origin-Trial': trial } : security
@@ -136,7 +137,7 @@ export function createApp({
       }
       try {
         if (bearer && !context.key) throw new Problem(401, 'This library key is not complete.')
-        if (request.method !== 'GET') charge(request, server)
+        if (request.method !== 'GET') await charge(request, server)
         const result = await handler(context)
         return finish(result instanceof Response ? result : Response.json(result ?? {}), {
           ...open,
@@ -225,7 +226,7 @@ export function createApp({
     try {
       if (key != null && !isKey(key))
         throw new Problem(401, 'This library address is not complete.')
-      charge(request, server)
+      await charge(request, server)
       return finish(await mcp(request, originOf(request), key ?? null), open)
     } catch (error) {
       return finish(failure(error), open)
