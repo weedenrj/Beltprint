@@ -258,6 +258,9 @@ dialog {
   color: inherit;
   font: 12px var(--mono);
 }
+.initials::before {
+  content: attr(data-initials);
+}
 
 /* Text fields are light, as in the game. */
 .amount,
