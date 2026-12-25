@@ -52,6 +52,16 @@ test('tools stay within the limits agents and browsers set', async () => {
   expect(client.getInstructions()).toContain('Import string')
 })
 
+test('an agent inside a page on another site may connect', async () => {
+  const response = await fetch(app.origin + '/mcp', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST' },
+  })
+  expect(response.status).toBe(204)
+  expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  expect(response.headers.get('access-control-allow-headers')).toContain('Mcp-Protocol-Version')
+})
+
 test('an agent plans, builds, fixes and hands over a design', async () => {
   const { browser, key } = await library()
   const agent = await connect('/mcp/' + key)
@@ -97,6 +107,15 @@ test('an agent plans, builds, fixes and hands over a design', async () => {
   expect(bp.entities).toHaveLength(20)
   expect(bp.entities!.find((e) => e.name === 'inserter')?.direction).toBe(0)
   expect((await agent.call('get_import_string', { design: made.id })).text).toContain('string: 0e')
+  const mall = await agent.call('create_design', {
+    name: 'Tiny mall',
+    parts: [
+      { name: 'assembling-machine-1', x: 0, y: 0, recipe: 'transport-belt' },
+      { name: 'assembling-machine-1', x: 0, y: 4, recipe: 'inserter' },
+    ],
+  })
+  expect(mall.text).toContain('Makes 2/s Transport belt')
+  expect(mall.text).toContain('Also makes 1/s Inserter')
   expect(await agent.call('get_import_string', { design: 'starter-book', page: 9 })).toMatchObject({
     failed: true,
     text: 'This design has 2 pages.',
@@ -168,6 +187,7 @@ test('someone without a library gets a key with the first save', async () => {
   const first = await agent.call('build_line', { target: '30 gears/min' })
   const key = /^library_key: (\w{32})$/m.exec(first.text)?.[1]
   expect(key).toBeDefined()
+  expect(first.text).toMatch(new RegExp(`^tell_the_person: .+/#key=${key}$`, 'm'))
   const stranger = await agent.call('delete_design', { design: first.id })
   expect(stranger.failed).toBe(true)
   expect((await agent.call('delete_design', { design: first.id, key })).text).toContain('deleted:')

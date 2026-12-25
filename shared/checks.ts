@@ -83,6 +83,12 @@ export function pageReport(root: Root, bp: Blueprint, page: number, preferences:
     )
     lines.push(`${model.key === 'research' ? 'Uses' : 'Makes'} ${summary.out} ${summary.item}`)
     if (fields.length) lines.push((settings ? 'Assumes ' : 'Fed ') + fields.join(', '))
+    const details = result.details.flatMap(([name, value, unit]) =>
+      value == null ? [] : [`${formatRate(value)}${unit} ${name}`],
+    )
+    // On a page of several products these are the others, with whatever is left over.
+    if (details.length)
+      lines.push((model.key === 'chain' ? 'Also makes ' : 'Details: ') + details.join(', '))
     if (result.bottlenecks.length) lines.push('Bottleneck: ' + result.bottlenecks.join(', '))
   }
   if (target) {

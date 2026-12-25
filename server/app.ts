@@ -214,6 +214,8 @@ export function createApp({
   })
 
   const agent = async (request: Request_, server: Server<undefined>) => {
+    // Pages on other sites ask first.
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: open })
     const { key: fromPath } = request.params as { key?: string }
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
     const key = fromPath ?? bearer
@@ -336,7 +338,8 @@ export function createApp({
           try {
             const {
               library_key: _,
-              keep: __,
+              next: _next,
+              tell_the_person: _link,
               ...result
             } = await run(idOf(context), await body(context), caller)
             if (caller.key && !context.key) context.use(caller.key)

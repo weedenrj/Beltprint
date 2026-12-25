@@ -38,6 +38,7 @@ test('designs can be saved, renamed, listed, deleted and brought back', async ({
   await button(page, 'Delete').click()
   await expect(button(page, 'Undo deleting Chips')).toBeFocused()
   expect((await listing(page)).yours).toHaveLength(0)
+  await expect(button(page, /^Yours/)).toHaveText('Yours0')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('link', { name: 'Chips' })).toBeFocused()
   expect((await listing(page)).yours).toHaveLength(1)

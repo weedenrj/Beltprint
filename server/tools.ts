@@ -628,6 +628,7 @@ export async function run(name: string, args: unknown, caller: Caller) {
   return {
     ...result,
     library_key: caller.key,
-    keep: `This created a private library. Pass the key as \`key\` in later calls, and give the person this link to open the library in a browser: ${caller.origin}/#key=${caller.key}`,
+    next: 'Pass this key as `key` in later calls.',
+    tell_the_person: `Your designs are in a new private library. This link opens it, and nothing else does, so keep it: ${caller.origin}/#key=${caller.key}`,
   }
 }
