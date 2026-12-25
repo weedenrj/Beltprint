@@ -75,6 +75,25 @@ test('bad input gets a reason instead of a stack trace', async () => {
   expect((await me('/api/nothing')).status).toBe(404)
 })
 
+test('uploads count by their real size, even when a request leaves it out', async () => {
+  const fresh = await start()
+  const half = new Uint8Array(4 * 1024 * 1024)
+  const upload = async () => {
+    // A body that arrives in pieces has no size up front.
+    const body = new ReadableStream({
+      start(pieces) {
+        pieces.enqueue(half)
+        pieces.enqueue(half)
+        pieces.close()
+      },
+    })
+    return (await fetch(fresh.origin + '/api/key/check', { method: 'POST', body })).status
+  }
+  for (let i = 0; i < 8; i++) expect(await upload()).toBe(400)
+  expect(await upload()).toBe(429)
+  fresh.stop()
+})
+
 test("a design from someone else can't break the list everyone sees", async () => {
   const me = app.visitor()
   const save = (root: object, preferences = {}) =>
