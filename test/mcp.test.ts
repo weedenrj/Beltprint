@@ -52,6 +52,16 @@ test('tools stay within the limits agents and browsers set', async () => {
   expect(client.getInstructions()).toContain('Import string')
 })
 
+test('an agent inside a page on another site may connect', async () => {
+  const response = await fetch(app.origin + '/mcp', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://example.com', 'Access-Control-Request-Method': 'POST' },
+  })
+  expect(response.status).toBe(204)
+  expect(response.headers.get('access-control-allow-origin')).toBe('*')
+  expect(response.headers.get('access-control-allow-headers')).toContain('Mcp-Protocol-Version')
+})
+
 test('an agent plans, builds, fixes and hands over a design', async () => {
   const { browser, key } = await library()
   const agent = await connect('/mcp/' + key)
