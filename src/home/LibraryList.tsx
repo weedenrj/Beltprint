@@ -366,7 +366,7 @@ function DesignRow({
             <Icon name={sheet.icon} size={24} />
             {!page && entry.book && <b aria-hidden="true">{entry.pages}</b>}
           </span>
-          {!page && entry.book && (
+          {!page && entry.sheets && (
             <IconButton
               glyph={expanded ? 'down' : 'right'}
               size={14}

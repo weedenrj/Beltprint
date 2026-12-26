@@ -27,6 +27,8 @@ type Row = {
   updated_at: number
 }
 type Content = { root?: Root } & Partial<Saved>
+// Hears how many bytes a save adds, and may refuse them
+export type Keep = (bytes: number) => void
 
 // Each entry upgrades the file by one version. Add to the end and never edit an old one.
 const schema = [
@@ -48,6 +50,9 @@ const schema = [
 ]
 const day = 24 * 60 * 60 * 1000
 const limit = 2000
+export const megabyte = 1024 * 1024
+// The largest popular books take 2.9 MB.
+export const largest = 3 * megabyte
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 export function randomText(length: number) {
@@ -85,7 +90,14 @@ function clean({ goals, patch, ...pages }: Preferences): Preferences {
   }
 }
 
+export const tooLarge = () =>
+  new Problem(413, 'This design is too large. One can take up to 3 MB.')
+function fit(string: string) {
+  if (string.length > largest) throw tooLarge()
+  return string
+}
 async function prepare({ root, string, preferences: given }: Content) {
+  fit(string ?? '')
   const preferences = clean(given ?? {})
   const settings = JSON.stringify(preferences)
   if (settings.length > 500_000) throw new Problem(400, 'There are too many targets and supplies.')
@@ -96,20 +108,27 @@ async function prepare({ root, string, preferences: given }: Content) {
     throw new Problem(400, (error as Error).message)
   }
   const summary = describe({ root: content, preferences })
+  // The list does without the page names of a book that has more than the largest popular ones.
+  if (JSON.stringify(summary.sheets ?? []).length > 64_000) delete summary.sheets
   return {
     name: summary.name,
     // Keep a string from the game exactly as it was.
-    string: !root && string!.trim().startsWith('0') ? string!.trim() : await encode(content),
+    string: !root && string!.trim().startsWith('0') ? string!.trim() : fit(await encode(content)),
     preferences: settings,
     summary: JSON.stringify(summary),
   }
 }
+type Stored = Pick<Row, 'string' | 'preferences' | 'summary'>
+const sizeOf = (row: Stored) => row.string.length + row.preferences.length + row.summary.length
 
 export class Library {
   #db: Database
+  #capacity: number
   #watchers = new Set<(change: Change & { owner: string }) => void>()
 
-  constructor(file: string) {
+  // The disk holds 5 GB. Saving stops before it is full, because then nothing would work.
+  constructor(file: string, capacity = 4096 * megabyte) {
+    this.#capacity = capacity
     if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
     const db = (this.#db = new Database(file, { create: true, strict: true }))
     db.run('PRAGMA journal_mode = WAL')
@@ -196,7 +215,14 @@ export class Library {
          ORDER BY updated_at DESC, id LIMIT ?`,
       )
       .all(...(shared ? [] : [owner ?? '-']), ...words, count) as Row[]
-    return rows.map((row) => this.#entry(row, owner))
+    // Once the page names add up to 2 MB, the remaining books come without theirs.
+    let room = 2 * megabyte
+    return rows.map((row) => {
+      const entry = this.#entry(row, owner)
+      room -= row.summary.length
+      if (room < 0) delete entry.sheets
+      return entry
+    })
   }
 
   // Anyone with the ID can read a design. IDs can't be guessed.
@@ -209,12 +235,28 @@ export class Library {
     }
   }
 
-  async create(owner: string, content: Content) {
+  // Only what a save adds counts, so editing a full library still works.
+  #keep(row: Stored, old: Stored | null, keep?: Keep) {
+    const added = sizeOf(row) - (old ? sizeOf(old) : 0)
+    if (added <= 0) return
+    const { used } = this.#db
+      .query(
+        `SELECT (page_count - freelist_count) * page_size AS used
+         FROM pragma_page_count, pragma_freelist_count, pragma_page_size`,
+      )
+      .get() as { used: number }
+    if (used + added > this.#capacity)
+      throw new Problem(507, 'Beltprint has no space left for now. Copy this design to keep it.')
+    keep?.(added)
+  }
+
+  async create(owner: string, content: Content, keep?: Keep) {
     const { total } = this.#db
       .query('SELECT count(*) AS total FROM designs WHERE owner = ? AND deleted_at IS NULL')
       .get(owner) as { total: number }
     if (total >= limit) throw new Problem(409, `A library holds up to ${limit} designs.`)
     const row = await prepare(content)
+    this.#keep(row, null, keep)
     const id = randomText(12)
     this.#db
       .query(
@@ -226,13 +268,14 @@ export class Library {
   }
 
   // Pass the revision an edit started from, so nobody overwrites work they haven't seen.
-  async update(id: string, owner: string, content: Content) {
+  async update(id: string, owner: string, content: Content, keep?: Keep) {
     const old = this.#owned(id, owner)
     const row = await prepare({
       root: content.root,
       string: content.string ?? old.string,
       preferences: content.preferences ?? JSON.parse(old.preferences),
     })
+    this.#keep(row, old, keep)
     const { changes } = this.#db
       .query(
         `UPDATE designs SET name = $name, string = $string, preferences = $preferences,

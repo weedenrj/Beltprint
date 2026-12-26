@@ -3,8 +3,19 @@ import * as z from 'zod'
 import type { Saved, ToolInfo } from '../shared/api'
 import { decode, encode, pages } from '../shared/blueprint'
 import { preview } from '../shared/describe'
-import { isKey, Library, newKey, ownerOf, Problem } from './library'
+import {
+  isKey,
+  largest,
+  Library,
+  megabyte,
+  newKey,
+  ownerOf,
+  Problem,
+  tooLarge,
+} from './library'
+import type { Keep } from './library'
 import { mcpEndpoint } from './mcp'
+import type { Turn } from './mcp'
 import type { Site } from './site'
 import { format, run, tools } from './tools'
 
@@ -16,25 +27,28 @@ type Context = {
   // The library this request opens, if any
   key: string | null
   owner: string | null
+  // The body, read before the request takes its turn
+  sent: string
+  keep: Keep
   // Starts a library for a first-time visitor and remembers it in a cookie
   start(): string
   use(key: string): void
 }
 
-const megabyte = 1024 * 1024
 const year = 400 * 24 * 60 * 60
 
-// A budget per address that refills over time.
-function budget(size: number, perSecond: number) {
+// What one address may use. It refills over time, and the last use may go over it.
+function allowance(size: number, perSecond: number, refusal: string) {
   const accounts = new Map<string, { left: number; at: number }>()
   return (who: string, cost: number) => {
     const now = Date.now()
-    if (accounts.size > 20_000) accounts.clear()
     const { left, at } = accounts.get(who) ?? { left: size, at: now }
-    const balance = Math.min(size, left + ((now - at) / 1000) * perSecond) - cost
-    if (balance < 0)
-      throw new Problem(429, 'Too many changes at once. Wait a minute and try again.')
-    accounts.set(who, { left: balance, at: now })
+    const balance = Math.min(size, left + ((now - at) / 1000) * perSecond)
+    if (balance <= 0) throw new Problem(429, refusal)
+    // The newest goes last, so the one dropped is the one not seen for longest.
+    accounts.delete(who)
+    accounts.set(who, { left: balance - cost, at: now })
+    if (accounts.size > 20_000) accounts.delete(accounts.keys().next().value!)
   }
 }
 
@@ -72,8 +86,15 @@ export function createApp({
   trial?: string
 }) {
   const mcp = mcpEndpoint(library)
-  const spend = budget(300, 2)
-  const upload = budget(64 * megabyte, megabyte / 8)
+  // Anyone can save here, so one address can't use up the disk or keep the server to itself.
+  // People and agents at work stay far below all three.
+  const changes = allowance(300, 2, 'Too many changes at once. Wait a minute and try again.')
+  const milliseconds = allowance(5000, 200, 'Too much at once. Wait a few seconds and try again.')
+  const bytes = allowance(
+    20 * megabyte,
+    (20 * megabyte) / 86_400,
+    'You have saved a lot today. Copy this design to keep it, and try again in a few hours.',
+  )
 
   const originOf = (request: Request) =>
     fixedOrigin ??
@@ -83,12 +104,34 @@ export function createApp({
   const addressOf = (request: Request, server: Server<undefined>) =>
     request.headers.get('x-real-ip') ?? server.requestIP(request)?.address ?? ''
 
-  // Not every request states its size, so this measures it.
-  async function charge(request: Request, server: Server<undefined>) {
-    const who = addressOf(request, server)
-    spend(who, 1)
-    upload(who, (await request.clone().arrayBuffer()).byteLength)
+  // Jobs in the same line run one after another.
+  const lines = new Map<string, Promise<unknown>>()
+  function wait<T>(line: string, job: () => T | Promise<T>) {
+    const mine = Promise.resolve(lines.get(line)).then(job)
+    const leave = () => void (lines.get(line) === done && lines.delete(line))
+    const done = mine.then(leave, leave)
+    lines.set(line, done)
+    return mine
   }
+  // A large design keeps the server busy for up to half a second, and that time counts against the
+  // address that asked. Each address has one job at a time in the shared line, so a crowd of requests
+  // from one holds up the others by a single job. Never take a turn inside a turn: both would wait.
+  const turnOf =
+    (who: string): Turn =>
+    (job) =>
+      wait('from ' + who, () => {
+        milliseconds(who, 0)
+        return wait('everyone', async () => {
+          // Lets requests that came in meanwhile join the line.
+          await new Promise((resolve) => setImmediate(resolve))
+          const start = performance.now()
+          try {
+            return await job()
+          } finally {
+            milliseconds(who, performance.now() - start)
+          }
+        })
+      })
 
   const always = trial ? { ...security, 'Origin-Trial': trial } : security
   function finish(response: Response, extra: Record<string, string> = {}) {
@@ -110,11 +153,14 @@ export function createApp({
       const from = request.headers.get('sec-fetch-site')
       const ours = !from || from === 'same-origin' || from === 'none'
       const found = bearer ?? (ours ? request.cookies.get('library') : null)
+      const who = addressOf(request, server)
       const context: Context = {
         request,
         server,
         origin: originOf(request),
         key: isKey(found) ? found : null,
+        sent: '',
+        keep: (size) => bytes(who, size),
         get owner() {
           return this.key && ownerOf(this.key)
         },
@@ -137,8 +183,16 @@ export function createApp({
       }
       try {
         if (bearer && !context.key) throw new Problem(401, 'This library key is not complete.')
-        if (request.method !== 'GET') await charge(request, server)
-        const result = await handler(context)
+        if (request.method !== 'GET') {
+          changes(who, 1)
+          context.sent = await request.text().catch(() => {
+            throw tooLarge()
+          })
+        }
+        // A page that is refused its events never asks again, and they cost nothing.
+        const result = await (handler === events
+          ? events(context)
+          : turnOf(who)(() => handler(context)))
         return finish(result instanceof Response ? result : Response.json(result ?? {}), {
           ...open,
           'Cache-Control': 'no-store',
@@ -148,9 +202,9 @@ export function createApp({
       }
     }
   }
-  const body = async <T>({ request }: Context) => {
+  const body = <T>({ sent }: Context) => {
     try {
-      return (await request.json()) as T
+      return JSON.parse(sent) as T
     } catch {
       throw new Problem(400, 'Send JSON.')
     }
@@ -226,8 +280,17 @@ export function createApp({
     try {
       if (key != null && !isKey(key))
         throw new Problem(401, 'This library address is not complete.')
-      await charge(request, server)
-      return finish(await mcp(request, originOf(request), key ?? null), open)
+      const who = addressOf(request, server)
+      changes(who, 1)
+      return finish(
+        await mcp(request, {
+          origin: originOf(request),
+          key: key ?? null,
+          keep: (size) => bytes(who, size),
+          turn: turnOf(who),
+        }),
+        open,
+      )
     } catch (error) {
       return finish(failure(error), open)
     }
@@ -242,7 +305,8 @@ export function createApp({
       : new Response('The page runs on the Vite address while developing.', { status: 404 })
 
   return {
-    maxRequestBodySize: 8 * megabyte,
+    // One design with its targets
+    maxRequestBodySize: largest + megabyte / 2,
     routes: {
       '/healthz': () => {
         library.list(null, { shared: true, count: 1 })
@@ -261,21 +325,17 @@ export function createApp({
         }),
       },
       '/api/designs': {
-        POST: api(async (context) => {
-          const { string, preferences, shared } = await body<Saved>(context)
-          return library.create(context.start(), { string, preferences, shared })
+        POST: api((context) => {
+          const { string, preferences, shared } = body<Saved>(context)
+          return library.create(context.start(), { string, preferences, shared }, context.keep)
         }),
       },
       '/api/designs/:id': {
         GET: api((context) => library.read(idOf(context), context.owner)),
-        PUT: api(async (context) => {
-          const { string, preferences, shared, revision } = await body<Partial<Saved>>(context)
-          return library.update(idOf(context), signedIn(context), {
-            string,
-            preferences,
-            shared,
-            revision,
-          })
+        PUT: api((context) => {
+          const { string, preferences, shared, revision } = body<Partial<Saved>>(context)
+          const content = { string, preferences, shared, revision }
+          return library.update(idOf(context), signedIn(context), content, context.keep)
         }),
         DELETE: api((context) => ({ deleted: library.remove(idOf(context), signedIn(context)) })),
       },
@@ -305,8 +365,8 @@ export function createApp({
           context.start()
           return access(context)
         }),
-        PUT: api(async (context) => {
-          const { key } = await body<{ key: string }>(context)
+        PUT: api((context) => {
+          const { key } = body<{ key: string }>(context)
           if (!isKey(key)) throw new Problem(400, 'This library link is not complete.')
           const old = context.owner
           context.use(key)
@@ -321,8 +381,8 @@ export function createApp({
         }),
       },
       '/api/key/check': {
-        POST: api(async (context) => {
-          const { key } = await body<{ key: string }>(context)
+        POST: api((context) => {
+          const { key } = body<{ key: string }>(context)
           if (!isKey(key)) throw new Problem(400, 'This library link is not complete.')
           const count = (owner: string | null) => (owner ? library.list(owner).length : 0)
           return {
@@ -335,15 +395,16 @@ export function createApp({
       '/api/tools': { GET: api(() => toolList) },
       '/api/tools/:id': {
         POST: api(async (context) => {
-          const caller = { library, origin: context.origin, key: context.key }
+          const { origin, key, keep } = context
+          const caller = { library, origin, key, keep }
           try {
             const {
               library_key: _,
               next: _next,
               tell_the_person: _link,
               ...result
-            } = await run(idOf(context), await body(context), caller)
-            if (caller.key && !context.key) context.use(caller.key)
+            } = await run(idOf(context), body(context), caller)
+            if (caller.key && !key) context.use(caller.key)
             return { text: format(result), design: result.design ?? null }
           } catch (error) {
             // A tool explains its own mistakes. Pass the reason on.

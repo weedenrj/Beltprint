@@ -15,9 +15,11 @@ import {
 import { filterItems } from './catalog'
 import { parts, recipes, terrain } from './data'
 import type { Blueprint, Entity, Placed, Point, Rect, Tile } from './types'
-import { wirePole, wireReach } from './wires'
+import { wireReach, wiring } from './wires'
 
 export const compass = ['north', 'east', 'south', 'west'] as const
+// Agents can't change or check a page with more parts than this. It would keep the server too long.
+export const crowd = 50_000
 export type PartSpec = Point & {
   name: string
   facing?: (typeof compass)[number]
@@ -165,9 +167,10 @@ export function applyLayout(
   const poles = added
     .filter((e) => wireReach(e.name))
     .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
+  const wire = wiring(bp)
   for (const pole of poles) {
     kept.push(pole)
-    wirePole(bp, pole)
+    wire(pole)
   }
   for (const e of added) if (!wireReach(e.name)) kept.push(e)
   return { added: added.length, removed }
