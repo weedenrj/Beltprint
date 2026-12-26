@@ -25,7 +25,10 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
   if (response.ok && data) return data as T
   throw new ApiError(
     response.status,
-    data?.error ?? 'Beltprint did not answer. Try again in a moment.',
+    data?.error ??
+      (response.status === 413
+        ? 'This design is too large. One can take up to 3 MB.'
+        : 'Beltprint did not answer. Try again in a moment.'),
   )
 }
 

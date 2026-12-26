@@ -88,6 +88,7 @@ export function starters(): (Pick<Document, 'root' | 'preferences'> & { id: stri
   ]
 }
 
+const floor = '#8a8783'
 function color(name: string) {
   if (name.endsWith('belt') || name.endsWith('splitter')) {
     if (name.startsWith('express-')) return '#4aa3d9'
@@ -103,21 +104,38 @@ function color(name: string) {
   if (name === 'lab') return '#dcdce6'
   if (name.endsWith('chest')) return '#a07f4f'
   if (name.startsWith('factory-')) return '#9aa0aa'
-  return '#8a8783'
+  return floor
 }
-// A footprint map of one page.
+// A footprint map of one page. A crowded page is drawn on a grid of up to 80 by 80 squares with one
+// part in each, so its picture stays small.
 export function preview(bp: Blueprint) {
   const box = bounds(bp)
-  const pad = Math.max(box.w, box.h, 1) * 0.05
+  const side = Math.max(box.w, box.h, 1)
+  const pad = side * 0.05
+  const crowded = (bp.entities?.length ?? 0) + (bp.tiles?.length ?? 0) > 5000
+  const square = Math.ceil(side / 80)
+  const taken = new Set<string>()
   const n = (v: number) => String(Math.round(v * 100) / 100)
-  const paths = new Map<string, string>()
-  const add = (fill: string, x: number, y: number, w: number, h: number) =>
-    paths.set(fill, (paths.get(fill) || '') + `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}z`)
-  for (const { position: p } of bp.tiles || []) add('#8a8783', p.x, p.y, 1, 1)
+  // The floor comes first, so everything else is drawn over it.
+  const paths = new Map([[floor, '']])
+  function add(fill: string, x: number, y: number, w: number, h: number) {
+    if (crowded) {
+      const column = Math.floor((x - box.x) / square)
+      const row = Math.floor((y - box.y) / square)
+      if (taken.has(column + ',' + row)) return
+      taken.add(column + ',' + row)
+      x = box.x + column * square
+      y = box.y + row * square
+      w = Math.max(w, square)
+      h = Math.max(h, square)
+    }
+    paths.set(fill, (paths.get(fill) ?? '') + `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}z`)
+  }
   for (const e of bp.entities || []) {
     const r = rect(e)
     add(color(e.name), r.x, r.y, r.w - 0.12, r.h - 0.12)
   }
+  for (const { position: p } of bp.tiles || []) add(floor, p.x, p.y, 1, 1)
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(box.x - pad)} ${n(box.y - pad)} ${n(box.w + pad * 2)} ${n(box.h + pad * 2)}">` +
     [...paths].map(([fill, d]) => `<path fill="${fill}" d="${d}"/>`).join('') +

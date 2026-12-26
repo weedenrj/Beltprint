@@ -1,11 +1,11 @@
 // Things worth fixing before a layout goes into the game.
-import { directionOf, hasRecipe, isArm, rect } from './blueprint'
+import { directionOf, hasRecipe, isArm, rect, size } from './blueprint'
 import { parts } from './data'
 import { fluidNetwork } from './fluids'
-import { at } from './layout'
+import { at, crowd } from './layout'
 import { formatRate, pageProduction } from './rates'
-import type { Blueprint, Entity, Preferences, Rect, Root } from './types'
-import { networks, wireReach } from './wires'
+import type { Blueprint, Entity, Preferences, Root } from './types'
+import { networks, poleMap, wireReach } from './wires'
 
 // Tiles a pole powers in each direction from its center.
 export const supplyReach: Record<string, number> = {
@@ -25,21 +25,25 @@ const some = (entities: Entity[]) =>
 
 export function checkLayout(bp: Blueprint) {
   const entities = bp.entities || []
+  // A page this large takes too long to go through.
+  if (entities.length > crowd) return ['Not checked. This page has more than 50,000 parts']
   const found: string[] = []
-  const covered = entities.flatMap((e): Rect[] => {
-    const d = supplyReach[e.name]
-    return d ? [{ x: e.position.x - d, y: e.position.y - d, w: d * 2, h: d * 2 }] : []
-  })
+  const poles = poleMap(entities)
   const dark = entities.filter((e) => {
     if (!needsPower(e.name)) return false
-    const r = rect(e)
-    return !covered.some(
-      (a) => r.x < a.x + a.w && r.x + r.w > a.x && r.y < a.y + a.h && r.y + r.h > a.y,
-    )
+    const { x, y } = e.position
+    const [w, h] = size(e)
+    return !poles.near(e.position, 9 + Math.max(w, h) / 2).some((pole) => {
+      const reach = supplyReach[pole.name]
+      return (
+        Math.abs(pole.position.x - x) < reach + w / 2 &&
+        Math.abs(pole.position.y - y) < reach + h / 2
+      )
+    })
   })
   if (dark.length)
     found.push(
-      covered.length
+      entities.some((e) => supplyReach[e.name])
         ? `Outside every pole's supply area: ${some(dark)}`
         : `No power poles. ${dark.length} parts need power, unless this goes inside a Factorissimo building`,
     )

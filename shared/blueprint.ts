@@ -123,7 +123,9 @@ export function pages(data: Root) {
   walk(data, 0)
   return list
 }
+const largest = 32 * 1024 * 1024
 async function stream(bytes: Uint8Array<ArrayBuffer>, compress: boolean) {
+  if (bytes.length > largest) throw Error('This blueprint is too large.')
   const pipeline = compress ? new CompressionStream('deflate') : new DecompressionStream('deflate')
   const reader = new Blob([bytes]).stream().pipeThrough(pipeline).getReader()
   const chunks: BlobPart[] = []
@@ -132,7 +134,7 @@ async function stream(bytes: Uint8Array<ArrayBuffer>, compress: boolean) {
     const { done, value } = await reader.read()
     if (done) break
     length += value.length
-    if (length > 32 * 1024 * 1024) {
+    if (length > largest) {
       await reader.cancel()
       throw Error('This blueprint is too large.')
     }
@@ -149,7 +151,7 @@ export async function encode(data: Root) {
 }
 export async function decode(text: string) {
   const input = text.trim()
-  if (input.length > 32 * 1024 * 1024) throw Error('This file is too large.')
+  if (input.length > largest) throw Error('This file is too large.')
   let root
   try {
     if (input.startsWith('{')) root = JSON.parse(input)
